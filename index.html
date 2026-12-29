@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Time Calculator Pro</title>
+<meta name="claude:search" content="Калькулятор времени: сложение, вычитание, умножение и деление часов, минут и секунд. Есть разница во времени, конвертер, интервалы и история. Тёмная и светлая темы.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon.png">
+<style>
+:root{color-scheme:light;--bg:#f5f5f3;--card:#fff;--key:#fff;--op:#e7e7e3;--tx:#17181b;--mut:#55575d;--acc:#2f55dc;--link:#2744b8;--err:#b3261e}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#111214;--card:#1a1c20;--key:#202226;--op:#2c2f36;--tx:#f4f4f2;--mut:#a9acb3;--acc:#4a6cf0;--link:#9db2ff;--err:#ff9d96}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#111214;--card:#1a1c20;--key:#202226;--op:#2c2f36;--tx:#f4f4f2;--mut:#a9acb3;--acc:#4a6cf0;--link:#9db2ff;--err:#ff9d96}
+*{box-sizing:border-box;margin:0;touch-action:manipulation}
+:root{padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+html,body{height:100%}
+body{background:var(--bg);color:var(--tx);font:16px -apple-system,BlinkMacSystemFont,system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#app{max-width:520px;height:100%;margin:auto;display:flex;flex-direction:column;padding:8px 14px}
+header,.row{display:flex;gap:8px;align-items:center}
+h1{font-size:17px;flex:1}h2{font-size:22px}h3{font-size:17px}
+button,input,select{font:inherit;color:inherit;border:0;border-radius:14px;min-height:44px;background:var(--key);padding:0 12px}
+input,select{width:100%;min-width:0}
+button{cursor:pointer;transition:transform .1s}
+button:active{transform:scale(.94)}
+:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+main{flex:1;min-height:0;display:none;flex-direction:column;gap:10px;overflow:auto}
+main.on{display:flex}
+#screen{flex:1;min-height:110px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;text-align:right;font-variant-numeric:tabular-nums}
+#expr{color:var(--mut);font-size:22px;max-width:100%;overflow-wrap:anywhere}
+#res{font-size:clamp(34px,15vw,72px);font-weight:250;letter-spacing:-.02em;max-width:100%;overflow-wrap:anywhere}
+#res.pop{animation:p .3s ease-out}@keyframes p{from{opacity:.2;transform:translateY(8px)}}
+#sub{color:var(--mut);min-height:22px}#sub.err{color:var(--err)}
+#pad{display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(5,clamp(48px,9.5vh,76px));gap:8px}
+#pad button{font-size:28px;border-radius:22px}
+#pad .o{background:var(--op)}
+#pad .eq,.pri{background:var(--acc);color:#fff}
+#pad .eq{grid-column:4;grid-row:4/span 2}
+nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-top:8px}
+nav button{background:none;color:var(--mut)}
+nav button[aria-current=page]{background:var(--card);color:var(--tx);font-weight:600}
+section{background:var(--card);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+section :is(input,select,button:not(.pri)){background:var(--bg)}
+label{color:var(--mut);font-size:14px;display:flex;flex-direction:column;gap:4px;flex:1;min-width:0}
+label.check{flex-direction:row;align-items:center;min-height:44px}label.check input{width:22px}
+output{font-size:24px;min-height:30px;user-select:text;-webkit-user-select:text}
+.muted{color:var(--mut);font-size:14px}
+.big{font-size:26px;overflow-wrap:anywhere}
+.row button{flex:1}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+body{font-family:ui-rounded,-apple-system,system-ui,sans-serif}
+h1{font-size:15px;font-weight:500;color:var(--mut)}
+header button{background:none;color:var(--mut)}
+#screen{padding:0 8px 4px}
+#res{font-weight:300;line-height:1.05}
+#pad{gap:12px 10px;grid-template-rows:repeat(5,clamp(46px,9.2vh,74px));justify-items:center}
+#pad button{height:100%;width:100%;max-width:96px;border-radius:999px;font-weight:400;padding:0}
+#pad .o{background:var(--op);font-size:24px}
+#pad .a{background:none;color:var(--link);font-size:34px}
+#pad .eq{background:var(--acc);color:#fff}
+#pad button:disabled{opacity:.3}
+.seg{display:flex;align-self:center;background:var(--op);border-radius:99px;padding:3px}
+.seg button{background:none;border-radius:99px;min-width:96px;color:var(--mut)}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--tx)}
+section{border-radius:16px}
+#search{flex:none}
+@media(min-width:700px){
+#app{max-width:980px}
+#app.calcv{display:grid;grid-template-columns:minmax(0,1fr) 420px;grid-template-rows:auto minmax(0,1fr) auto;column-gap:24px}
+.calcv header,.calcv nav{grid-column:1/-1}
+.calcv #hist{display:flex;grid-column:1;grid-row:2}
+.calcv #calc{grid-column:2;grid-row:2}
+}
+</style>
+</head>
+<body>
+<div id="app" class="calcv">
+<header><h1>Time Calculator Pro</h1><button id="clear">Очистить</button><button id="gear" aria-label="Настройки">⚙︎</button></header>
+
+<main id="calc" class="on" aria-label="Калькулятор">
+<div id="screen"><div id="expr"></div><div id="res" aria-live="polite">00:00</div><div id="sub"></div></div>
+<div class="seg" role="group" aria-label="Формат ввода"><button data-s="0">ч:мин</button><button data-s="1">ч:мин:с</button></div>
+<div id="pad"></div>
+</main>
+
+<main id="tools" aria-label="Инструменты">
+<section><h3>Разница во времени</h3>
+<div class="row"><label>Начало<input type="time" step="1" id="from"></label><label>Конец<input type="time" step="1" id="to"></label></div>
+<label class="check"><input type="checkbox" id="night" checked>Конец раньше начала означает следующий день</label>
+<output id="diff"></output></section>
+<section><h3>Конвертер</h3>
+<div class="row"><label>Значение<input id="cv" inputmode="decimal" placeholder="1,5"></label><label>Перевод<select id="ct"></select></label></div>
+<output id="conv"></output></section>
+<section><h3>Добавить или вычесть</h3>
+<label>Исходное время<input id="base" class="tm" inputmode="numeric" placeholder="8:30"></label>
+<div class="row"><label>Действие<select id="sign"><option value="1">Добавить</option><option value="-1">Вычесть</option></select></label><label>Сколько<input id="delta" class="tm" inputmode="numeric" placeholder="2:45"></label></div>
+<output id="shift"></output></section>
+<section><h3>Сумма интервалов</h3><div id="ints"></div><button id="addint">Добавить интервал</button><output id="total"></output></section>
+</main>
+
+<main id="hist" aria-label="История">
+<div class="row"><button id="fav" aria-pressed="false">Только избранное</button><button id="wipe">Очистить историю</button></div>
+<input id="search" type="search" placeholder="Поиск по истории" aria-label="Поиск по истории">
+<div id="list" style="display:flex;flex-direction:column;gap:8px"></div>
+</main>
+
+<main id="set" aria-label="Настройки">
+<h2>Настройки</h2>
+<section><label>Тема<select id="theme"><option value="">Как в системе</option><option value="light">Светлая</option><option value="dark">Тёмная</option></select></label>
+<label class="check"><input type="checkbox" id="vib">Вибрация (на iPhone браузер её не поддерживает)</label>
+<p class="muted">Цифры заполняют время справа налево: 130 — это 1:30, а 00 добавляет минуты (5 и 00 — это 5:00). После × и ÷ вводится обычное число.</p></section>
+</main>
+
+<nav><button data-v="calc" aria-current="page">Калькулятор</button><button data-v="tools">Инструменты</button><button data-v="hist">История</button></nav>
+</div>
+
+<script id="engine">
+const MAX=1e11;
+function parseTime(s,lax){
+  const m=/^([-−]?)(\d{1,7})(?::(\d{1,2})(?::(\d{1,2}))?)?$/.exec(String(s).trim());
+  if(!m)throw Error('Введите время в виде 1:30 или 1:30:15');
+  const mi=+(m[3]||0),se=+(m[4]||0);
+  if(!lax&&(mi>59||se>59))throw Error('Минуты и секунды — от 0 до 59');
+  const v=+m[2]*3600+mi*60+se;
+  return m[1]&&v?-v:v;
+}
+function digits(c,sec){
+  const n=c.replace(/\D/g,'').replace(/^0+/,'').slice(0,sec?11:9),w=sec?5:3;
+  if(!n)return c.startsWith('-')?'-':'';
+  const p=n.padStart(w,'0'),h=p.slice(0,sec?-4:-2),r=sec?p.slice(-4,-2)+':'+p.slice(-2):p.slice(-2);
+  return (c.startsWith('-')?'-':'')+h+':'+r;
+}
+function fmt(t,sec){
+  const a=Math.abs(t),p=n=>String(n).padStart(2,'0'),h=Math.floor(a/3600),s=a%60;
+  return (t<0?'−':'')+(t<0?h:p(h))+':'+p(Math.floor(a/60)%60)+(sec||s?':'+p(s):'');
+}
+function scale(t,num,op){
+  const m=/^(\d{1,7})(?:,(\d{0,4}))?$/.exec(num);
+  if(!m)throw Error('После × и ÷ нужно число, например 3 или 1,5');
+  const d=10**(m[2]||'').length,n=+(m[1]+(m[2]||''));
+  if(op==='÷'&&!n)throw Error('На ноль делить нельзя');
+  const x=op==='×'?Math.abs(t)*n/d:Math.abs(t)*d/n;
+  return Math.sign(t)*Math.round(x);
+}
+function check(v){if(!(Math.abs(v)<=MAX))throw Error('Слишком большое значение');return v}
+// tokens: [time, op, value, op, value...]; × and ÷ bind tighter than + and −
+function evaluate(k){
+  if(!k.length||!k[0])throw Error('Введите время');
+  if(k.length%2===0||!k[k.length-1])throw Error('Выражение не закончено');
+  let total=0,sign=1,term=parseTime(k[0],1);
+  for(let i=1;i<k.length;i+=2){
+    const op=k[i],v=k[i+1];
+    if(op==='×'||op==='÷')term=check(scale(term,v,op));
+    else{total=check(total+sign*term);sign=op==='+'?1:-1;term=parseTime(v,1)}
+  }
+  return check(total+sign*term)||0;
+}
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const load=(k,d)=>{try{return JSON.parse(localStorage.getItem('tcp-'+k))??d}catch(e){return d}};
+const save=(k,v)=>{try{localStorage.setItem('tcp-'+k,JSON.stringify(v))}catch(e){}};
+let hist=load('hist',[]),cfg=load('cfg',{theme:'',vib:true}),tk=[''],done=false,last=null,onlyFav=false;
+const isOp=x=>'+−×÷'.includes(x)&&x.length===1,cur=()=>tk[tk.length-1];
+const factor=()=>tk.length>1&&'×÷'.includes(tk[tk.length-2]);
+const secs=k=>k.some((x,i)=>i%2===0&&x.split(':').length===3);
+
+function render(msg){
+  $('expr').textContent=tk.slice(0,-1).join(' ').replace(/-/g,'−');
+  const c=document.querySelector('[data-k=":"]');
+  c.disabled=!factor();
+  $('sub').className='';
+  if(done)return;
+  const c0=cur();
+  $('res').textContent=c0.replace('-','−')||(cfg.sec?'0:00:00':'0:00');
+  $('sub').textContent=msg||'';
+  if(tk.length>2&&c0)try{$('sub').textContent='= '+fmt(evaluate(tk),secs(tk))}catch(e){$('sub').textContent=e.message}
+}
+function show(v,sec){
+  const a=Math.abs(v);
+  $('res').textContent=fmt(v,sec);
+  $('res').classList.remove('pop');void $('res').offsetWidth;$('res').classList.add('pop');
+  $('sub').textContent='≈ '+(v/3600).toLocaleString('ru-RU',{maximumFractionDigits:3})+' ч';
+}
+function equals(){
+  let k=tk.slice();
+  if(done){if(!last)return;k=[fmt(tk.v,tk.s),...last]}
+  try{
+    const v=evaluate(k),s=secs(k);
+    k=k.map((x,i)=>i%2||'×÷'.includes(k[i-1]||' ')?x:fmt(parseTime(x,1),s).replace('−','-'));
+    const expr=k.join(' ').replace(/-/g,'−');
+    last=k.length>2?k.slice(-2):null;
+    hist.unshift({e:expr,k,r:fmt(v,s),d:Date.now(),f:false});
+    const extra=hist.filter(h=>!h.f).slice(200);hist=hist.filter(h=>!extra.includes(h));save('hist',hist);
+    tk=[fmt(v,s).replace('−','-')];tk.v=v;tk.s=s;done=true;
+    $('expr').textContent=expr+' =';show(v,s);drawHist();
+  }catch(e){$('sub').textContent=e.message;$('sub').className='err'}
+}
+function press(x){
+  if(cfg.vib&&navigator.vibrate)navigator.vibrate(8);
+  if(x==='=')return equals();
+  if(x==='AC'){tk=[''];done=false;last=null;return render()}
+  if(done){done=false;last=null;if(!isOp(x)&&x!=='+/−')tk=['']}
+  let c=cur();
+  if(x==='⌫'){if(c)tk[tk.length-1]=factor()?c.slice(0,-1):digits(c.slice(0,-1),cfg.sec||c.split(':').length===3);else if(tk.length>1){tk.pop();tk.pop()}if(!tk.length)tk=['']}
+  else if(x==='+/−'){if(!factor())tk[tk.length-1]=c.startsWith('-')?c.slice(1):'-'+c}
+  else if(isOp(x)){
+    if(c==='-')return;
+    if(c)tk.push(x,'');else if(tk.length>1)tk[tk.length-2]=x;else if(x==='−')tk[0]='-';
+  }else if(x===','){
+    if(factor()&&c&&!c.includes(','))tk[tk.length-1]+=',';
+  }else if(factor()){tk[tk.length-1]=(c+x).slice(0,9)}
+  else tk[tk.length-1]=digits(c+x,cfg.sec||c.split(':').length===3);
+  render();
+}
+['AC','⌫','+/−','÷','1','2','3','×','4','5','6','−','7','8','9','+','00','0',',','='].forEach(k=>{
+  const b=document.createElement('button');b.textContent=b.dataset.k=k;
+  b.className=k==='='?'eq':'÷×−+'.includes(k)&&k.length===1?'a':/\d|^,$/.test(k)?'':'o';
+  const n={AC:'Сбросить всё','⌫':'Удалить символ','÷':'Разделить','×':'Умножить','−':'Минус','+':'Плюс','=':'Равно','+/−':'Сменить знак',',':'Запятая'}[k];
+  if(n)b.setAttribute('aria-label',n);
+  b.onclick=()=>press(k);$('pad').append(b);
+});
+document.addEventListener('keydown',e=>{
+  if(!$('calc').classList.contains('on')||e.ctrlKey||e.metaKey||e.target.closest('button')&&e.key==='Enter')return;
+  const k={'-':'−','*':'×','/':'÷',Enter:'=',Backspace:'⌫',Escape:'AC','.':','}[e.key]||e.key;
+  if(/^[\d+−×÷=,⌫]$/.test(k)||k==='AC'){e.preventDefault();press(k)}
+});
+
+function view(v){
+  document.querySelectorAll('main').forEach(m=>m.classList.toggle('on',m.id===v));
+  document.querySelectorAll('nav button').forEach(b=>b.dataset.v===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+  $('clear').hidden=v!=='calc';$('app').classList.toggle('calcv',v==='calc');drawHist();
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>view(b.dataset.v));
+$('gear').onclick=()=>view('set');$('clear').onclick=()=>press('AC');
+
+function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
+function btn(text,fn,label){const b=el('button',text);b.onclick=()=>fn(b);if(label)b.setAttribute('aria-label',label);return b}
+async function copy(t,b){
+  try{await navigator.clipboard.writeText(t);b.textContent='Скопировано'}
+  catch(e){const a=document.createElement('textarea');a.value=t;document.body.append(a);a.select();b.textContent=document.execCommand('copy')?'Скопировано':'Не удалось';a.remove()}
+}
+function drawHist(){
+  const q=$('search').value.trim().replace(/-/g,'−');
+  const items=hist.filter(h=>(!onlyFav||h.f)&&(h.e+' = '+h.r).includes(q));
+  $('list').replaceChildren(...items.map(h=>{
+    const s=el('section',''),r=el('div','','row');
+    r.append(btn('Повторить',()=>{tk=h.k.slice();done=false;view('calc');equals()}),
+      btn('Копировать',b=>copy(h.r,b)),
+      btn(h.f?'★':'☆',()=>{h.f=!h.f;save('hist',hist);drawHist()},h.f?'Убрать из избранного':'В избранное'),
+      btn('✕',()=>{hist.splice(hist.indexOf(h),1);save('hist',hist);drawHist()},'Удалить запись'));
+    s.append(el('div',new Date(h.d).toLocaleString('ru-RU'),'muted'),el('div',h.e,'muted'),el('div',h.r,'big'),r);return s;
+  }));
+  if(!items.length)$('list').append(el('p',q?'Ничего не найдено.':onlyFav?'В избранном пусто. Нажмите ☆ у записи.':'Здесь появятся ваши вычисления.','muted'));
+}
+$('fav').onclick=()=>{onlyFav=!onlyFav;$('fav').setAttribute('aria-pressed',onlyFav);$('fav').textContent=onlyFav?'Показать все':'Только избранное';drawHist()};
+let armed;
+$('wipe').onclick=()=>{
+  if(!armed){$('wipe').textContent='Нажмите ещё раз';armed=setTimeout(()=>{armed=0;$('wipe').textContent='Очистить историю'},3000);return}
+  clearTimeout(armed);armed=0;$('wipe').textContent='Очистить историю';hist=[];save('hist',hist);drawHist();
+};
+
+const out=(id,fn)=>{try{$(id).textContent=fn()}catch(e){$(id).textContent=e.message}};
+const units=[['Часы → минуты',60,'мин'],['Минуты → секунды',60,'с'],['Секунды → минуты',1/60,'мин'],['Дни → часы',24,'ч'],['Часы → дни',1/24,'дн']];
+units.forEach((u,i)=>$('ct').add(new Option(u[0],i)));
+function tools(){
+  const a=$('from').value,b=$('to').value;
+  out('diff',()=>{if(!a||!b)return'';let d=parseTime(b)-parseTime(a);if(d<0&&$('night').checked)d+=86400;return fmt(d)});
+  out('conv',()=>{const s=$('cv').value.trim().replace(',','.');if(!s)return'';if(!/^\d{1,9}(\.\d+)?$/.test(s))throw Error('Введите число');const u=units[$('ct').value];return (+(s*u[1]).toFixed(6)).toLocaleString('ru-RU',{maximumFractionDigits:6})+' '+u[2]});
+  out('shift',()=>{const x=$('base').value,y=$('delta').value;if(!x||!y)return'';return fmt(parseTime(x)+$('sign').value*parseTime(y))});
+  out('total',()=>{const v=[...$('ints').querySelectorAll('input')].map(i=>i.value.trim()).filter(Boolean);return v.length?'Всего '+fmt(v.reduce((s,x)=>check(s+parseTime(x)),0)):''});
+}
+function addInt(){
+  const r=el('div','','row'),i=document.createElement('input');i.placeholder='1:15';i.className='tm';i.inputMode='numeric';i.setAttribute('aria-label','Длительность интервала');r.style.marginBottom='8px';
+  const x=btn('✕',()=>{r.remove();tools()},'Удалить интервал');x.style.flex='none';r.append(i,x);$('ints').append(r);
+}
+$('addint').onclick=addInt;addInt();addInt();
+$('tools').addEventListener('input',e=>{if(e.target.classList.contains('tm'))e.target.value=digits(e.target.value);tools()});
+$('search').oninput=drawHist;
+const seg=()=>document.querySelectorAll('.seg button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===+!!cfg.sec));
+document.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{
+  cfg.sec=+b.dataset.s;save('cfg',cfg);seg();
+  const c=cur();if(c&&c!=='-'&&!factor())tk[tk.length-1]=fmt(parseTime(c,1),cfg.sec).replace('−','-');
+  done=false;render();
+});
+seg();drawHist();
+
+function applyCfg(){cfg.theme?document.documentElement.dataset.theme=cfg.theme:delete document.documentElement.dataset.theme}
+$('theme').value=cfg.theme;$('vib').checked=cfg.vib;applyCfg();
+$('set').onchange=()=>{cfg={sec:cfg.sec,theme:$('theme').value,vib:$('vib').checked};save('cfg',cfg);applyCfg()};
+render();
+if('serviceWorker'in navigator){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+</script>
+</body>
+</html>
