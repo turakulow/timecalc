@@ -34,7 +34,7 @@ main.on{display:flex}
 #pad button{font-size:28px;border-radius:22px}
 #pad .o{background:var(--op)}
 #pad .eq,.pri{background:var(--acc);color:#fff}
-#pad .eq{grid-column:4;grid-row:4/span 2}
+
 nav{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding-top:8px}
 nav button{background:none;color:var(--mut)}
 nav button[aria-current=page]{background:var(--card);color:var(--tx);font-weight:600}
@@ -51,7 +51,7 @@ body{font-family:ui-rounded,-apple-system,system-ui,sans-serif}
 h1{font-size:15px;font-weight:500;color:var(--mut)}
 header button{background:none;color:var(--mut)}
 #screen{padding:0 8px 4px}
-#res{font-weight:300;line-height:1.05}
+#res{font-weight:300;line-height:1.15}
 #pad{gap:12px 10px;grid-template-rows:repeat(5,clamp(46px,9.2vh,74px));justify-items:center}
 #pad button{height:100%;width:100%;max-width:96px;border-radius:999px;font-weight:400;padding:0}
 #pad .o{background:var(--op);font-size:24px}
@@ -166,7 +166,7 @@ const secs=k=>k.some((x,i)=>i%2===0&&x.split(':').length===3);
 
 function render(msg){
   $('expr').textContent=tk.slice(0,-1).join(' ').replace(/-/g,'−');
-  const c=document.querySelector('[data-k=":"]');
+  const c=document.querySelector('[data-k=","]');
   c.disabled=!factor();
   $('sub').className='';
   if(done)return;
